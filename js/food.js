@@ -1,9 +1,11 @@
-import { FOOD, POLISH, SPECIAL_FOOD } from './config.js';
+import { FOOD, GRID, POLISH, SPECIAL_FOOD } from './config.js';
 import { getFreeCells, pickRandomCell } from './grid.js';
 import { getOccupiedSet } from './snake.js';
 import { spawnDeathParticles, spawnSpawnParticles } from './particles.js';
 import { getFoodFlashAlpha } from './effects.js';
 import { playFoodSpawnSfx, playFoodTimeoutSfx } from './audio.js';
+
+const WALL_SPAWN_MARGIN_CELLS = 1;
 
 export const FOOD_PHASE = {
   IDLE: 'idle',
@@ -67,7 +69,12 @@ export function isFoodCollectible(foodState) {
 
 function pickFoodCell(foodState, snake, foodManager) {
   const occupied = buildOccupiedSet(snake, foodManager, foodState.isSpecial);
-  const freeCells = getFreeCells(occupied);
+  const freeCells = getFreeCells(occupied).filter(({ x, y }) => (
+    x >= WALL_SPAWN_MARGIN_CELLS &&
+    x < GRID.COLS - WALL_SPAWN_MARGIN_CELLS &&
+    y >= WALL_SPAWN_MARGIN_CELLS &&
+    y < GRID.ROWS - WALL_SPAWN_MARGIN_CELLS
+  ));
   return pickRandomCell(freeCells);
 }
 
