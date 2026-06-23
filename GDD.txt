@@ -1,0 +1,39 @@
+Game Design Document for Snake.
+
+There is a Grid of Cells X,Y where the player character is bounded in. 
+The edges of the Grid is bounded by Walls.
+
+The game consistes of a Snake, Food, Special Food.
+Systems include Score, Victory and Death
+
+Food:
+- Occupies 1 Cell
+- Starts after a small delay (2 seconds)
+- Spawns in a random location (only 1 at a time)
+- Lasts for X seconds before it disappears and respawns in another location
+- Gives 1 Score Point
+
+Special Food:
+- This is a type of Food that spawns at a longer cadence
+- Gives 5 Score Points
+- Lasts for a shorter duration than the Food
+
+Player:
+- The Player is the Snake that moves in cardinal directions.
+- It is composed of a Head and 1 Body Part and a Tail as a connected chain.
+- Each part of the Snake occupies a Cell
+- Player inputs (WASD or Arrow Keys) can change its direction of movement
+- Player can collide with food to pick it up. This extends the Body Part.
+- If the Head collides with a wall, it dies and the game is over.
+- If the Head collides with the tail, it dies and the game is over.
+
+Victory:
+- The snake has grown to cover every cell on the board
+
+Notes:
+- Use the art in the art folder for each of the elements
+- Have a Play button
+- On the Defeat or Victory Popup, have a Restart button
+- Grid should be below the Title of the game and with Score on the top left
+- All configurable params should be in a config.js file
+- This should be an HTML page with javascript for the gameplay logic
