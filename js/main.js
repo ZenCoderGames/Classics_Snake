@@ -1,4 +1,4 @@
-import { CANVAS_HEIGHT, CANVAS_WIDTH, SNAKE } from './config.js';
+import { CANVAS_HEIGHT, CANVAS_WIDTH, DEBUG, SNAKE } from './config.js';
 import { loadAssets } from './assets.js';
 import {
   isMusicEnabled,
@@ -40,7 +40,6 @@ import {
   checkSelfCollision,
   checkWallCollision,
   createSnake,
-  getDirectionFromKey,
   growSnake,
   moveSnake,
   setDirection,
@@ -52,6 +51,37 @@ const STATE = {
   DEAD: 'dead',
   VICTORY: 'victory',
 };
+
+const INPUT_DIRECTIONS = {
+  up: { x: 0, y: -1 },
+  down: { x: 0, y: 1 },
+  left: { x: -1, y: 0 },
+  right: { x: 1, y: 0 },
+};
+
+const KEY_TO_INPUT = {
+  ArrowUp: 'up',
+  ArrowDown: 'down',
+  ArrowLeft: 'left',
+  ArrowRight: 'right',
+  w: 'up',
+  W: 'up',
+  s: 'down',
+  S: 'down',
+  a: 'left',
+  A: 'left',
+  d: 'right',
+  D: 'right',
+};
+
+const input = {
+  up: false,
+  down: false,
+  left: false,
+  right: false,
+};
+
+let lastInputDirection = 'none';
 
 const canvas = document.getElementById('game-canvas');
 const ctx = canvas.getContext('2d');
@@ -77,6 +107,39 @@ let score = 0;
 let moveAccumulator = 0;
 let lastTimestamp = 0;
 let animationFrameId = null;
+
+function setInput(name, down) {
+  if (!(name in input)) return;
+  input[name] = down;
+  if (down) lastInputDirection = name;
+}
+
+function activeDirectionFromInput() {
+  if (lastInputDirection !== 'none' && input[lastInputDirection]) {
+    return lastInputDirection;
+  }
+
+  for (const dir of ['up', 'left', 'down', 'right']) {
+    if (input[dir]) return dir;
+  }
+
+  return 'none';
+}
+
+function applyDirectionFromInput() {
+  if (!snake) return;
+
+  const name = activeDirectionFromInput();
+  if (name === 'none') return;
+
+  setDirection(snake, INPUT_DIRECTIONS[name]);
+}
+
+function applyHeldInput() {
+  if (gameState !== STATE.PLAYING) return;
+  if (isDeathSequenceActive(deathEffect)) return;
+  applyDirectionFromInput();
+}
 
 function setOverlay(overlay) {
   menuOverlay.classList.toggle('hidden', overlay !== STATE.MENU);
@@ -187,6 +250,8 @@ function update(deltaMs, now) {
   updateEatPause(eatPause, now);
   updateCollectionEffects(collectionEffects, now);
 
+  applyHeldInput();
+
   if (isEatPaused(eatPause)) return;
 
   moveAccumulator += deltaMs;
@@ -229,11 +294,66 @@ function handleKeyDown(event) {
   if (gameState !== STATE.PLAYING) return;
   if (isDeathSequenceActive(deathEffect)) return;
 
-  const direction = getDirectionFromKey(event.key);
-  if (!direction) return;
+  const inputName = KEY_TO_INPUT[event.key];
+  if (!inputName) return;
 
   event.preventDefault();
-  setDirection(snake, direction);
+  setInput(inputName, true);
+  applyDirectionFromInput();
+}
+
+function handleKeyUp(event) {
+  const inputName = KEY_TO_INPUT[event.key];
+  if (!inputName) return;
+
+  event.preventDefault();
+  setInput(inputName, false);
+  applyDirectionFromInput();
+}
+
+function syncMobileControlsVisibility() {
+  const forceShow = DEBUG.showMobileControls === true;
+  const mobileViewport = window.matchMedia('(max-width: 720px)').matches;
+  document.body.classList.toggle('show-mobile-controls', forceShow || mobileViewport);
+}
+
+function bindMobileControls() {
+  const controls = document.getElementById('mobile-controls');
+  if (!controls) return;
+
+  const setPressed = (btn, pressed) => {
+    btn.classList.toggle('is-pressed', pressed);
+  };
+
+  const onDown = (btn, inputName) => {
+    unlockAudio();
+    setInput(inputName, true);
+    setPressed(btn, true);
+    applyDirectionFromInput();
+  };
+
+  const onUp = (btn, inputName) => {
+    setInput(inputName, false);
+    setPressed(btn, false);
+    applyDirectionFromInput();
+  };
+
+  for (const btn of controls.querySelectorAll('[data-input]')) {
+    const inputName = btn.dataset.input;
+
+    btn.addEventListener('pointerdown', (event) => {
+      event.preventDefault();
+      btn.setPointerCapture(event.pointerId);
+      onDown(btn, inputName);
+    });
+
+    const release = () => onUp(btn, inputName);
+    btn.addEventListener('pointerup', release);
+    btn.addEventListener('pointercancel', release);
+    btn.addEventListener('pointerleave', (event) => {
+      if (!btn.hasPointerCapture(event.pointerId)) release();
+    });
+  }
 }
 
 function initUi() {
@@ -265,6 +385,10 @@ function initUi() {
   window.addEventListener('pointerdown', unlockAudio, { once: true });
 
   window.addEventListener('keydown', handleKeyDown);
+  window.addEventListener('keyup', handleKeyUp);
+  bindMobileControls();
+  syncMobileControlsVisibility();
+  window.matchMedia('(max-width: 720px)').addEventListener('change', syncMobileControlsVisibility);
   updateMusicToggleLabel();
 }
 

@@ -64,6 +64,10 @@ export const AUDIO = {
   MUSIC_VOLUME: 0.15,
 };
 
+export const DEBUG = {
+  showMobileControls: false,
+};
+
 export const ART_PATHS = {
   wall: 'art/Wall.png',
   emptyCell: 'art/EmptyCell.png',
